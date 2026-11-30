@@ -9,7 +9,7 @@
 
 import type { FormOptions } from "./data/store";
 import { lastDay } from "./month-close";
-import { CLINIC_LABEL, type ClinicId, type ClinicOrShared, type Expense, type MonthKey, type PaidBy, type Payee } from "./types";
+import { CLINIC_LABEL, PAID_BY_VALUES, type ClinicId, type ClinicOrShared, type Expense, type MonthKey, type PaidBy, type Payee } from "./types";
 
 export interface RecurringTemplate {
   id: string;
@@ -58,7 +58,7 @@ export function checkTemplate(
   if (opts.invoiceCategories.includes(category))
     return `${category} needs a new invoice number every time, so enter it on Add expense instead.`;
   if (!["SDC1", "SDC2", "SHARED"].includes(clinic)) return "Pick a clinic.";
-  if (!["PETTY_CASH", "UPI", "BANK"].includes(paidBy)) return "Pick how it is paid.";
+  if (!PAID_BY_VALUES.includes(paidBy)) return "Pick how it is paid.";
   if (!(amount > 0) || amount > 10000000) return "Enter the usual amount.";
   if (!Number.isInteger(dayOfMonth) || dayOfMonth < 1 || dayOfMonth > 31) return "Day of the month must be 1 to 31.";
   if (note.length > 200) return "Please keep the note under 200 letters.";
@@ -108,7 +108,7 @@ export const toAddAll = (items: MonthItem[]) => items.filter((i) => !i.added && 
 
 export function describeTemplate(t: RecurringTemplate, payees: Payee[]): string {
   const payee = t.payeeId ? payees.find((p) => p.id === t.payeeId)?.name : undefined;
-  const how = t.paidBy === "PETTY_CASH" ? `petty cash ${t.pettyCashClinic ?? ""}`.trim() : t.paidBy === "UPI" ? "UPI" : "bank";
+  const how = t.paidBy === "PETTY_CASH" ? `petty cash ${t.pettyCashClinic ?? ""}`.trim() : t.paidBy === "UPI" ? "UPI" : t.paidBy === "CASH" ? "cash" : "bank";
   return [t.category, payee, CLINIC_LABEL[t.clinic].split(" · ")[0], `by ${how}`, `day ${t.dayOfMonth}`].filter(Boolean).join(" · ");
 }
 

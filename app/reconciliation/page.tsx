@@ -144,7 +144,10 @@ export default async function ReconciliationPage({ searchParams }: { searchParam
         <div className="card stat">
           <div className="label">Cash collected, not yet deposited</div>
           <div className={`value ${Math.round(r.cash.unexplained) ? "neg" : "pos"}`}>{inr(r.cash.unexplained)}</div>
-          <div className="muted">Collected {inr(r.cash.pjTotal)} · deposited {inr(r.cash.deposited)}</div>
+          <div className="muted">
+            Collected {inr(r.cash.pjTotal)} · deposited {inr(r.cash.deposited)}
+            {r.cash.paidOutTotal > 0 ? ` · paid in cash ${inr(r.cash.paidOutTotal)}` : ""}
+          </div>
         </div>
         <div className="card stat">
           <div className="label">Card money still with the doctor</div>
@@ -196,13 +199,20 @@ export default async function ReconciliationPage({ searchParams }: { searchParam
         <Line label={`PappyJoe cash · ${CLINIC_LABEL.SDC2}`} value={r.cash.pj.SDC2} />
         <Line label="Cash collected, both clinics" value={r.cash.pjTotal} total />
         <Line label={`Deposited in HDFC (${r.cash.deposits.length} deposit${r.cash.deposits.length === 1 ? "" : "s"})`} value={-r.cash.deposited} />
+        {r.cash.paidOut.length > 0 && (
+          <Line
+            label={`Paid in cash from collections (${r.cash.paidOut.length} expense${r.cash.paidOut.length === 1 ? "" : "s"})`}
+            value={-r.cash.paidOutTotal}
+          />
+        )}
         <Line label="Not yet deposited" value={r.cash.unexplained} total neg />
         {r.cash.deposits.length > 0 && (
           <p className="muted">Deposits: {r.cash.deposits.map((t) => `${inr(t.deposit)} on ${t.date}`).join(", ")}.</p>
         )}
         <p className="muted">
-          Cash goes in as a few lumps, so this compares month totals. Patient cash is never used for expenses; those come out of
-          petty cash, below.
+          Cash goes in as a few lumps, so this compares month totals. Expenses entered as paid by <strong>Cash</strong> (for
+          example a consultant paid in cash) came out of the cash collected, so they are taken off here. Everything else paid in
+          cash comes out of petty cash, below.
         </p>
         {gapList("CASH_GAP", "Cash gap this month", ready.cash)}
         <Note month={month} topic="CASH" notes={d.reconNotes} />

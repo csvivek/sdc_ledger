@@ -54,7 +54,7 @@ export function RecurringMonth({
                   <p className="muted small-text">
                     {inr(added.amount)} on {added.date}
                     {added.amount !== t.amount ? ` (usual ${inr(t.amount)})` : ""} ·{" "}
-                    {added.paidBy === "PETTY_CASH" ? "petty cash" : bankMatched.has(added.id) ? "matched to the bank payment ✓" : "bank payment not matched yet"}
+                    {added.paidBy === "PETTY_CASH" ? "petty cash" : added.paidBy === "CASH" ? "paid in cash" : bankMatched.has(added.id) ? "matched to the bank payment ✓" : "bank payment not matched yet"}
                   </p>
                 ) : (
                   <>

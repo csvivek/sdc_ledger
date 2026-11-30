@@ -7,9 +7,11 @@
 //      to one receipt). Bank UPI cannot tell the clinics apart, so both
 //      clinics' receipts are matched against the one account.
 //   2. PappyJoe cash          ->   cash deposits, compared as monthly totals
-//      (cash goes in as a few lumps). Expenses are never paid from patient
-//      cash: they come out of petty cash, which is funded only by the bank
-//      transfers (per Vivek), so petty cash gets its own balance per clinic.
+//      (cash goes in as a few lumps). Most expenses come out of petty cash,
+//      which is funded only by the bank transfers (per Vivek), so petty cash
+//      gets its own balance per clinic. Expenses entered as "Cash" (for
+//      example a consultant paid in cash) were paid from the patient cash
+//      collected, so they are taken off the cash still to be deposited.
 //   3. PappyJoe card          ->   "pending" until a matching non-UPI credit
 //      (or a UPI from the doctor's account) shows up, or the admin marks it.
 //   4. Portal expenses paid by bank or UPI  <->  bank debits (same amount,
@@ -200,6 +202,10 @@ export interface MonthRecon {
     pjTotal: number;
     deposits: BankTxn[];
     deposited: number;
+    /** Expenses entered as paid in Cash this month (from cash collected). */
+    paidOut: Expense[];
+    paidOutTotal: number;
+    /** Collected − deposited − paid out in cash. */
     unexplained: number;
   };
   /** Per clinic: petty cash received and spent this month, and the balance at month end. */
@@ -283,6 +289,8 @@ export function reconcileMonth(d: LedgerData, month: MonthKey, m: Matches = matc
   const pjTotal = upiPj.SDC1 + upiPj.SDC2;
   const cashTotal = cashPj.SDC1 + cashPj.SDC2;
   const deposited = sum(deposits, (t) => t.deposit);
+  const cashPaid = exMonth.filter((e) => e.paidBy === "CASH");
+  const cashPaidTotal = sum(cashPaid, (e) => e.amount);
 
   return {
     month,
@@ -301,7 +309,9 @@ export function reconcileMonth(d: LedgerData, month: MonthKey, m: Matches = matc
       pjTotal: cashTotal,
       deposits,
       deposited,
-      unexplained: cashTotal - deposited,
+      paidOut: cashPaid,
+      paidOutTotal: cashPaidTotal,
+      unexplained: cashTotal - deposited - cashPaidTotal,
     },
     petty: { SDC1: pettyFor("SDC1"), SDC2: pettyFor("SDC2") },
     card: {
