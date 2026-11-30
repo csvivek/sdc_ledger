@@ -335,7 +335,7 @@ export function gapRows(d: LedgerData, o: ExportOptions, answers?: GapAnswerInfo
         date: "",
         clinic: "Both clinics (one bank account)",
         amount: round2(r.cash.unexplained),
-        details: `PappyJoe cash ${round2(r.cash.pjTotal)} − deposited ${round2(r.cash.deposited)}`,
+        details: `PappyJoe cash ${round2(r.cash.pjTotal)} − deposited ${round2(r.cash.deposited)}${r.cash.paidOutTotal ? ` − paid in cash ${round2(r.cash.paidOutTotal)}` : ""}`,
         answer: a.answer || [note("CASH"), typed].filter(Boolean).join(" · "),
         followUp: a.followUp,
       });

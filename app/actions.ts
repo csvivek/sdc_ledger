@@ -10,7 +10,7 @@ import { createClient } from "@/lib/supabase/server";
 import { noteActivity } from "@/lib/note-activity";
 import { closedError } from "@/lib/closed-months";
 import { closedMessage, closedMonthFromError } from "@/lib/month-close";
-import { PAYEE_KINDS, type ClinicId, type ClinicOrShared, type InPappyJoe, type PaidBy, type PayeeKind } from "@/lib/types";
+import { PAID_BY_VALUES, PAYEE_KINDS, type ClinicId, type ClinicOrShared, type InPappyJoe, type PaidBy, type PayeeKind } from "@/lib/types";
 
 export type LoginState = { error?: string };
 
@@ -69,7 +69,7 @@ export async function addExpense(_prev: ExpenseFormState, formData: FormData): P
   if (!(amount > 0)) return { error: "Enter an amount above zero." };
   if (!d.categories.includes(category)) return { error: "Pick a category." };
   if (!["SDC1", "SDC2", "SHARED"].includes(clinic)) return { error: "Pick a clinic." };
-  if (!["PETTY_CASH", "UPI", "BANK"].includes(paidBy)) return { error: "Pick how it was paid." };
+  if (!PAID_BY_VALUES.includes(paidBy)) return { error: "Pick how it was paid." };
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return { error: "Pick a date." };
   if (!["YES", "NO", "NA"].includes(inPappyJoe)) return { error: "Say whether this is already entered in PappyJoe." };
   const closed = await closedError(date);

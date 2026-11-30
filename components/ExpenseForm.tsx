@@ -24,6 +24,7 @@ const CLINIC_OPTIONS = [
 ] as const;
 const PAID_BY_OPTIONS = [
   ["PETTY_CASH", "Petty cash"],
+  ["CASH", "Cash"],
   ["UPI", "UPI"],
   ["BANK", "Bank"],
 ] as const;
@@ -312,6 +313,10 @@ export function ExpenseForm({
 
       <Segmented name="clinic" label="Clinic" options={CLINIC_OPTIONS} value={clinic} onChange={setClinic} />
       <Segmented name="paidBy" label="Paid by" options={PAID_BY_OPTIONS} value={paidBy} onChange={setPaidBy} />
+
+      {paidBy === "CASH" && (
+        <p className="muted">Paid from the patient cash collected at the clinic, not from the petty cash box.</p>
+      )}
 
       {paidBy === "PETTY_CASH" && clinic === "SHARED" && (
         <Segmented

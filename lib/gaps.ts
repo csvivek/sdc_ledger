@@ -165,7 +165,7 @@ export function collectGaps(d: LedgerData, r: MonthRecon): GapItem[] {
       date: `${r.month}-01`,
       amount: r.cash.unexplained,
       title: short ? `${fmt(r.cash.unexplained)} collected but not deposited` : `${fmt(-r.cash.unexplained)} more deposited than collected`,
-      detail: `Collected ${fmt(r.cash.pjTotal)} · deposited ${fmt(r.cash.deposited)}`,
+      detail: `Collected ${fmt(r.cash.pjTotal)} · deposited ${fmt(r.cash.deposited)}${r.cash.paidOutTotal ? ` · paid in cash ${fmt(r.cash.paidOutTotal)}` : ""}`,
       hint: short
         ? "Check the first deposits of next month, and whether any cash is still with the doctor or at the clinic."
         : "Usually last month's cash deposited this month.",

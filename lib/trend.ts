@@ -22,7 +22,7 @@ export interface TrendRow {
   income: number;
   expenses: number;
   profit: { SDC1: number; SDC2: number; ALL: number };
-  /** PappyJoe cash minus cash deposited in HDFC that month. */
+  /** PappyJoe cash minus cash deposited in HDFC and expenses paid in cash that month. */
   cashNotDeposited: number;
   /** PappyJoe UPI minus UPI credits in HDFC that month. */
   upiGap: number;

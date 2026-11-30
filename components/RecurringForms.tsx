@@ -110,6 +110,7 @@ export function TemplateForm({ template: t, categories, categoryPayeeKind, invoi
         <option value="BANK">Bank transfer</option>
         <option value="UPI">UPI</option>
         <option value="PETTY_CASH">Petty cash</option>
+        <option value="CASH">Cash (from cash collected)</option>
       </select>
 
       {paidBy === "PETTY_CASH" && clinic === "SHARED" && (

@@ -3,7 +3,13 @@
 
 export type ClinicId = "SDC1" | "SDC2";
 export type ClinicOrShared = ClinicId | "SHARED";
-export type PaidBy = "PETTY_CASH" | "UPI" | "BANK";
+/**
+ * CASH = paid in cash from the patient cash collected at the clinic, not from
+ * the petty cash box. It never touches the bank or petty cash; on
+ * Reconciliation it explains part of the cash collected but not deposited.
+ */
+export type PaidBy = "PETTY_CASH" | "CASH" | "UPI" | "BANK";
+export const PAID_BY_VALUES: readonly PaidBy[] = ["PETTY_CASH", "CASH", "UPI", "BANK"];
 export type Role = "admin" | "staff";
 export type PayeeKind = "staff" | "lab" | "pharma" | "supplier" | "consultant" | "landlord";
 export const PAYEE_KINDS: PayeeKind[] = ["staff", "lab", "pharma", "supplier", "consultant", "landlord"];
@@ -306,6 +312,7 @@ export const CLINIC_LABEL: Record<ClinicOrShared, string> = {
 
 export const PAID_BY_LABEL: Record<PaidBy, string> = {
   PETTY_CASH: "Petty cash",
+  CASH: "Cash",
   UPI: "UPI",
   BANK: "Bank",
 };
