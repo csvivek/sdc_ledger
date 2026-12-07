@@ -413,16 +413,46 @@ export default async function ReconciliationPage({ searchParams }: { searchParam
       </div>
 
       {/* ---------------- Negative lines ---------------- */}
-      {r.reversals.length > 0 && (
+      {(r.reversals.length > 0 || r.cancelled.length > 0) && (
         <>
-          <h2>5. Negative amounts in PappyJoe (please confirm with the doctor)</h2>
-          <div className="card">
-            <p className="muted">
-              These are counted in the totals above exactly as PappyJoe has them. They often sit next to a positive line for the same
-              invoice, for example a payment first saved as cash and then corrected to UPI.
-            </p>
-            {gapList("PJ_NEGATIVE", "Negative lines", true)}
-          </div>
+          <h2>5. Negative amounts in PappyJoe</h2>
+          {r.cancelled.length > 0 && (
+            <div className="card">
+              <p className="muted">
+                {r.cancelled.length} entry/entries were saved wrongly in PappyJoe and then cancelled with a negative line, so both lines are
+                left out of every total on this page.
+              </p>
+              <details>
+                <summary>Show the {r.cancelled.length} cancelled entry/entries</summary>
+                <div className="table-wrap">
+                  <table className="list">
+                    <tbody>
+                      {r.cancelled.map((g) => (
+                        <tr key={g.rows[0].id}>
+                          <td>{g.rows[0].date}</td>
+                          <td className="wrap">
+                            {g.rows[0].patientName} · {CLINIC_LABEL[g.rows[0].clinic]} · invoice {g.rows[0].invoiceNo || "—"}
+                          </td>
+                          <td className="wrap">
+                            {g.rows.map((x) => `${inr(x.amount)} ${x.paymentInfo || x.mode} (receipt ${x.receiptNo})`).join(", ")}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </details>
+            </div>
+          )}
+          {r.reversals.length > 0 && (
+            <div className="card">
+              <p className="muted">
+                These negative lines have no entry of the same amount on the invoice to cancel, so they are counted in the totals above exactly
+                as PappyJoe has them. Please confirm them with the doctor.
+              </p>
+              {gapList("PJ_NEGATIVE", "Negative lines", true)}
+            </div>
+          )}
         </>
       )}
 

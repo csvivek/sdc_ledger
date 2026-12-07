@@ -7,6 +7,7 @@
 // dashboard and the Reconcile page.
 
 import { allCosts, monthLabel, monthOf, pnl, SHARED_SPLIT } from "./calc";
+import { livePj } from "./cancelled";
 import { matches, reconcileMonth } from "./recon";
 import { shiftMonth } from "./expense-view";
 import type { GapAnswerInfo, PettyCountInfo } from "./admin-types";
@@ -98,7 +99,7 @@ export interface SummaryRow {
 export function summaryRows(d: LedgerData, o: ExportOptions): SummaryRow[] {
   const clinics = clinicsIn(o.scope);
   return monthsBetween(o.from, o.to).map((month) => {
-    const rec = d.pjReceipts.filter((r) => monthOf(r.date) === month && clinics.includes(r.clinic));
+    const rec = livePj(d).filter((r) => monthOf(r.date) === month && clinics.includes(r.clinic));
     const typed = d.pappyJoe.filter((p) => p.month === month && clinics.includes(p.clinic));
     const fromReceipts = (mode: string) => rec.filter((r) => r.mode === mode).reduce((s, r) => s + r.amount, 0);
     // Same rule as pappyJoeMonths: imported receipts win; typed totals fill months without them.
@@ -225,7 +226,7 @@ export function incomeRows(d: LedgerData, o: ExportOptions): IncomeRow[] {
   for (const month of monthsBetween(o.from, o.to))
     for (const clinic of clinicsIn(o.scope)) {
       const s = summaryRows(d, { from: month, to: month, scope: clinic })[0];
-      const receipts = d.pjReceipts.filter((r) => r.clinic === clinic && monthOf(r.date) === month).length;
+      const receipts = livePj(d).filter((r) => r.clinic === clinic && monthOf(r.date) === month).length;
       out.push({ month, clinic, cash: s.cash, upi: s.upi, card: s.card, other: s.other, total: s.income, receipts });
     }
   return out;

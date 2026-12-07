@@ -13,6 +13,7 @@
 //     same sender/patient/payee show as answered without asking. The admin can
 //     still change any of them, and can forget the rule.
 
+import { livePj } from "./cancelled";
 import { counterparty } from "./import/hdfc";
 import { DOCTOR_ACCOUNT_HINT, hintForBankUpi, hintForPjUpi, matches, type MonthRecon } from "./recon";
 import type { GapAnswer, GapReason, GapRule, GapType, LedgerData } from "./types";
@@ -100,9 +101,9 @@ export interface GapItem {
 
 function bankUpiHintCode(d: LedgerData, t: { narration: string; deposit: number; date: string }) {
   if (t.narration.includes(DOCTOR_ACCOUNT_HINT)) return "bank_doctor";
-  if (d.pjReceipts.some((r) => eq(r.amount, t.deposit) && Math.abs(days(r.date, t.date)) <= 3 && r.mode !== "UPI")) return "bank_wrong_mode";
+  if (livePj(d).some((r) => eq(r.amount, t.deposit) && Math.abs(days(r.date, t.date)) <= 3 && r.mode !== "UPI")) return "bank_wrong_mode";
   const m = matches(d);
-  if (d.pjReceipts.some((r) => r.mode === "UPI" && eq(r.amount, t.deposit) && Math.abs(days(r.date, t.date)) <= 10 && !m.upiReceiptMatched.has(r.id)))
+  if (livePj(d).some((r) => r.mode === "UPI" && eq(r.amount, t.deposit) && Math.abs(days(r.date, t.date)) <= 10 && !m.upiReceiptMatched.has(r.id)))
     return "bank_date_far";
   return "bank_not_entered";
 }
@@ -212,7 +213,7 @@ export function collectGaps(d: LedgerData, r: MonthRecon): GapItem[] {
   }
 
   for (const x of r.reversals) {
-    const same = d.pjReceipts.filter((y) => y.clinic === x.clinic && y.invoiceNo === x.invoiceNo && y.id !== x.id && x.invoiceNo);
+    const same = livePj(d).filter((y) => y.clinic === x.clinic && y.invoiceNo === x.invoiceNo && y.id !== x.id && x.invoiceNo);
     const modeChange = same.some((y) => y.amount > 0 && y.mode !== x.mode);
     out.push({
       type: "PJ_NEGATIVE",

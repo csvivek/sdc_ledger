@@ -1,6 +1,7 @@
 // Pure calculations over LedgerData. No I/O here, so this can be reused
 // unchanged once the data comes from Supabase.
 
+import { livePj } from "./cancelled";
 import { bankOnlyExpenses } from "./recon";
 import { CLINICS, type ClinicId, type ClinicOrShared, type LedgerData, type MonthKey, type PappyJoeMonth } from "./types";
 
@@ -41,12 +42,13 @@ export function inr(n: number) {
 
 /**
  * PappyJoe income per clinic per month. Months with imported receipts use
- * them (negative lines included, as PappyJoe counts them); other months fall
+ * them (negative lines that the staff did not cancel included, as PappyJoe
+ * counts them; see lib/cancelled.ts); other months fall
  * back to totals typed in earlier (pappyjoe_income).
  */
 export function pappyJoeMonths(d: LedgerData): PappyJoeMonth[] {
   const out = new Map<string, PappyJoeMonth>();
-  for (const r of d.pjReceipts) {
+  for (const r of livePj(d)) {
     const k = `${monthOf(r.date)}|${r.clinic}`;
     const m = out.get(k) ?? { month: monthOf(r.date), clinic: r.clinic, cash: 0, upi: 0, card: 0 };
     if (r.mode === "CASH") m.cash += r.amount;

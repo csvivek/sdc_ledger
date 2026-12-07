@@ -7,6 +7,7 @@ import { ChartsTableToggle } from "@/components/ChartsTableToggle";
 import { AnalyticsSection } from "@/components/AnalyticsSection";
 import { AdvancedReports } from "@/components/AdvancedReports";
 import { parsePeriod, parseScope } from "@/lib/payee-report";
+import { livePj } from "@/lib/cancelled";
 import { CLINIC_LABEL } from "@/lib/types";
 import { MonthPicker, pickMonth } from "@/components/MonthPicker";
 
@@ -58,7 +59,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
         </>
       )}
 
-      <AnalyticsSection receipts={d.pjReceipts} preview={preview} latestMonth={months[months.length - 1]} />
+      <AnalyticsSection receipts={livePj(d)} preview={preview} latestMonth={months[months.length - 1]} />
 
       <h2>Expenses by category, {monthLabel(month)} (both clinics)</h2>
       <MonthPicker months={months} active={month} basePath="/reports" />
