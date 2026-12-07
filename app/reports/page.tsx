@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { requireAdmin } from "@/lib/auth";
 import { getStore } from "@/lib/data/store";
 import { expensesByCategory, inr, monthLabel, monthsIn, monthsWithData } from "@/lib/calc";
@@ -36,6 +37,9 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
   return (
     <>
       <h1>Reports</h1>
+      <p className="muted">
+        <Link href="/reports/statement">Open the profit and loss statement</Link>: income, salaries, rent, running costs, CAPEX and net, per clinic.
+      </p>
 
       <h2>Monthly trend</h2>
       {preview && (
@@ -100,6 +104,17 @@ function TrendCharts({ rows, sample, monthsOfData }: { rows: TrendRow[]; sample:
             { name: "Expenses", color: "var(--series-expenses)", values: rows.map((r) => r.expenses) },
           ]}
           notes={rows.map((r) => `Profit ${inr(r.profit.ALL)}`)}
+        />
+        <TrendChart
+          id="trend-income-clinic"
+          title={t("Income by clinic")}
+          kind="bar"
+          months={months}
+          series={[
+            { name: CLINIC_LABEL.SDC1, color: "var(--series-sdc1)", values: rows.map((r) => r.incomeBy.SDC1) },
+            { name: CLINIC_LABEL.SDC2, color: "var(--series-sdc2)", values: rows.map((r) => r.incomeBy.SDC2) },
+          ]}
+          notes={rows.map((r) => `Combined ${inr(r.income)}`)}
         />
         <TrendChart
           id="trend-profit"
@@ -171,6 +186,8 @@ function TrendTable({ rows }: { rows: TrendRow[] }) {
                 {short(label)} profit
               </th>
             ))}
+            <th className="num">{short(CLINIC_LABEL.SDC1)} income</th>
+            <th className="num">{short(CLINIC_LABEL.SDC2)} income</th>
             <th className="num">Combined income</th>
             <th className="num">Combined expenses</th>
           </tr>
@@ -187,6 +204,8 @@ function TrendTable({ rows }: { rows: TrendRow[] }) {
                   </td>
                 );
               })}
+              <td data-label={`${short(CLINIC_LABEL.SDC1)} income`} className="num">{inr(r.incomeBy.SDC1)}</td>
+              <td data-label={`${short(CLINIC_LABEL.SDC2)} income`} className="num">{inr(r.incomeBy.SDC2)}</td>
               <td data-label="Combined income" className="num">{inr(r.income)}</td>
               <td data-label="Combined expenses" className="num">{inr(r.expenses)}</td>
             </tr>
