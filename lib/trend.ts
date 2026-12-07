@@ -20,6 +20,8 @@ export function shouldShowCharts(monthsOfData: number): boolean {
 export interface TrendRow {
   month: MonthKey;
   income: number;
+  /** Income per clinic (PappyJoe, cancelled entries left out). */
+  incomeBy: { SDC1: number; SDC2: number };
   expenses: number;
   profit: { SDC1: number; SDC2: number; ALL: number };
   /** PappyJoe cash minus cash deposited in HDFC and expenses paid in cash that month. */
@@ -36,6 +38,7 @@ export function trendRows(d: LedgerData, months: MonthKey[] = monthsWithData(d))
     return {
       month,
       income: all.income,
+      incomeBy: { SDC1: pnl(d, month, "SDC1").income, SDC2: pnl(d, month, "SDC2").income },
       expenses: all.expenses,
       profit: { SDC1: pnl(d, month, "SDC1").profit, SDC2: pnl(d, month, "SDC2").profit, ALL: all.profit },
       cashNotDeposited: r.cash.unexplained,
@@ -67,6 +70,7 @@ export function previewTrendRows(end: MonthKey, count = PREVIEW_MONTHS): TrendRo
     return {
       month,
       income: inc1 + inc2,
+      incomeBy: { SDC1: inc1, SDC2: inc2 },
       expenses: exp1 + exp2,
       profit: { SDC1: inc1 - exp1, SDC2: inc2 - exp2, ALL: inc1 + inc2 - exp1 - exp2 },
       cashNotDeposited: [0, 6500, 0, 12000, 3000, 0, 22000, 9500, 0, 4000, 15500, 31500][i % 12],

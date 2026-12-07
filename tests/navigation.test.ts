@@ -26,6 +26,8 @@ describe("menu areas", () => {
     const subs = AREAS.find((a) => a.key === "reports")!.subs!;
     expect(activeSub("/export/print", subs)).toBe("/export");
     expect(activeSub("/reports", subs)).toBe("/reports");
+    expect(activeSub("/reports/statement", subs)).toBe("/reports/statement");
+    expect(areaOf("/reports/statement")?.key).toBe("reports");
   });
 });
 

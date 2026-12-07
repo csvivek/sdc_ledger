@@ -35,6 +35,7 @@ export const AREAS: Area[] = [
     paths: ["/reports", "/export"],
     subs: [
       ["/reports", "Reports"],
+      ["/reports/statement", "Statement"],
       ["/export", "Accountant export"],
     ],
   },

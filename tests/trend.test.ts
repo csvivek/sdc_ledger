@@ -63,6 +63,7 @@ describe("trendRows", () => {
     expect(rows.map((r) => r.month)).toEqual(SEED_MONTHS);
     for (const r of rows) {
       expect(r.profit.ALL).toBeCloseTo(r.income - r.expenses);
+      expect(r.incomeBy.SDC1 + r.incomeBy.SDC2).toBeCloseTo(r.income);
       expect(r.profit.SDC1 + r.profit.SDC2).toBeCloseTo(r.profit.ALL);
     }
     // The gap figures are the same ones the Reconcile page shows for that month.
