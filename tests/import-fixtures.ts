@@ -99,6 +99,9 @@ export interface FakeReceipt {
   amount: number | string;
   mode?: string;
   prefix?: string;
+  /** Invoice Total cell; defaults to the amount. */
+  invoiceTotal?: number | string;
+  invoiceNo?: string;
 }
 
 /** A PappyJoe Payments export (.xlsx). Patient ids start SDCCP (Podanur) unless prefix says otherwise. */
@@ -110,8 +113,8 @@ export function pappyJoeFile(receipts: FakeReceipt[], header: Cell[] = PJ_HEADER
         Date: r.date,
         "Patient Name": `TEST PATIENT ${i}Patient id:- ${r.prefix ?? "SDCCP"}${1000 + i}`,
         "Receipt No": r.receipt,
-        "Invoice No": `INV${i}`,
-        "Invoice Total": typeof r.amount === "number" ? Math.abs(r.amount) : 0,
+        "Invoice No": r.invoiceNo ?? `INV${i}`,
+        "Invoice Total": r.invoiceTotal ?? (typeof r.amount === "number" ? Math.abs(r.amount) : 0),
         "Amount Paid": r.amount,
         "Payment Info": r.mode ?? "cash",
         "Receipt From": "",

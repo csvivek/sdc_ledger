@@ -44,6 +44,29 @@ describe("accepts the two expected files", () => {
     expect(r.ok).toBe(true);
     if (r.ok && r.kind === "PAPPYJOE") expect(r.clinic).toBe("SDC2");
   });
+
+  // Real case (Podanur export, Jan to Mar 2026): PappyJoe leaves Invoice Total blank on
+  // reversal pairs of a cancelled or changed invoice, e.g. -2200 / +2200 UPI on one invoice.
+  it("reads PappyJoe lines with a blank Invoice Total (cancelled-invoice reversals) using Amount Paid", () => {
+    const r = check(
+      "PAPPYJOE",
+      "podanur.xlsx",
+      pappyJoeFile([
+        { date: "2026-03-20", receipt: "5900", amount: 1000 },
+        { date: "2026-03-21", receipt: "5910", amount: -2200, mode: "UPI PAYMENT", invoiceNo: "6101", invoiceTotal: "" },
+        { date: "2026-03-21", receipt: "5909", amount: 2200, mode: "UPI PAYMENT", invoiceNo: "6101", invoiceTotal: "" },
+      ]),
+    );
+    expect(r.ok).toBe(true);
+    if (r.ok && r.kind === "PAPPYJOE") {
+      expect(r.receipts.map((x) => [x.receiptNo, x.amount, x.invoiceTotal])).toEqual([
+        ["5900", 1000, 1000],
+        ["5910", -2200, 0],
+        ["5909", 2200, 0],
+      ]);
+    }
+    expect(said(r)).toMatch(/2 payment line\(s\) have no Invoice Total/);
+  });
 });
 
 describe("turns away anything else, saying why", () => {
@@ -132,6 +155,8 @@ describe("turns away anything else, saying why", () => {
     ["patients from no known clinic", [{ date: "2026-10-01", receipt: "R1", amount: 100, prefix: "ABC" }], /which clinic/],
     ["the same receipt twice", [{ date: "2026-10-01", receipt: "R1", amount: 100 }, { date: "2026-10-02", receipt: "R1", amount: 50 }], /appears twice/],
     ["an amount that is not a number", [{ date: "2026-10-01", receipt: "R1", amount: "abc" }], /not a number/],
+    ["a blank amount", [{ date: "2026-10-01", receipt: "R1", amount: "" }], /Amount Paid is not a number/],
+    ["an Invoice Total that is text", [{ date: "2026-10-01", receipt: "R1", amount: 100, invoiceTotal: "abc" }], /Invoice Total is not a number/],
     ["a date in the future", [{ date: "2027-01-01", receipt: "R1", amount: 100 }], /in the future/],
     ["a date that does not exist", [{ date: "2026-02-30", receipt: "R1", amount: 100 }], /could not read the date/],
   ])("PappyJoe with %s", (_l, receipts, why) => {

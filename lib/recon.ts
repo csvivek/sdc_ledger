@@ -23,6 +23,7 @@
 
 import type { BankTxn, ClinicId, Expense, LedgerData, MonthKey, PjReceipt } from "./types";
 import { pettyCashMonth } from "./calc";
+import { cancelledPj, type CancelGroup, livePj } from "./cancelled";
 
 const DAY = 86400000;
 const days = (a: string, b: string) => Math.round((Date.parse(b) - Date.parse(a)) / DAY);
@@ -163,7 +164,7 @@ const cache = new WeakMap<LedgerData, Matches>();
 export function matches(d: LedgerData): Matches {
   const hit = cache.get(d);
   if (hit) return hit;
-  const u = matchUpi(d.pjReceipts, d.bankTxns);
+  const u = matchUpi(livePj(d), d.bankTxns);
   const x = matchExpenses(d.expenses, d.bankTxns);
   // A UPI credit from the doctor's account used for a card payment is not a patient UPI.
   const m: Matches = {
@@ -238,7 +239,10 @@ export interface MonthRecon {
     pettyCash: BankTxn[];
     otherCredits: BankTxn[];
   };
+  /** Negative lines with nothing to cancel: a real reversal to ask about. */
   reversals: PjReceipt[];
+  /** Wrong entries the staff cancelled in PappyJoe, left out of every total above. */
+  cancelled: CancelGroup[];
   hasBank: boolean;
   hasPappyJoe: Record<ClinicId, boolean>;
 }
@@ -247,7 +251,7 @@ const sum = <T,>(xs: T[], f: (x: T) => number) => xs.reduce((s, x) => s + f(x), 
 
 /** `m` can be passed in when reconciling many months, so the matching runs once. */
 export function reconcileMonth(d: LedgerData, month: MonthKey, m: Matches = matches(d)): MonthRecon {
-  const rec = d.pjReceipts.filter((r) => monthOf(r.date) === month);
+  const rec = livePj(d).filter((r) => monthOf(r.date) === month);
   const txns = d.bankTxns.filter((t) => monthOf(t.date) === month);
   const byClinic = (rs: PjReceipt[]) => ({
     SDC1: sum(rs.filter((r) => r.clinic === "SDC1"), (r) => r.amount),
@@ -329,6 +333,7 @@ export function reconcileMonth(d: LedgerData, month: MonthKey, m: Matches = matc
       otherCredits: txns.filter((t) => t.kind === "OTHER_IN" && !cardCreditIds.has(t.id)),
     },
     reversals: rec.filter((r) => r.amount < 0),
+    cancelled: cancelledPj(d).groups.filter((g) => g.rows.some((r) => monthOf(r.date) === month)),
     hasBank: txns.length > 0,
     hasPappyJoe: { SDC1: rec.some((r) => r.clinic === "SDC1"), SDC2: rec.some((r) => r.clinic === "SDC2") },
   };
@@ -339,12 +344,12 @@ const fmt = (n: number) => (n < 0 ? "-" : "") + "₹" + Math.abs(n).toLocaleStri
 /** A best guess at why a bank UPI credit has no PappyJoe UPI receipt. A hint for the admin, never applied automatically. */
 export function hintForBankUpi(d: LedgerData, t: BankTxn): string {
   if (t.narration.includes(DOCTOR_ACCOUNT_HINT)) return "Came from the doctor's account; maybe a payment she collected and passed on.";
-  const near = d.pjReceipts.filter((r) => eq(r.amount, t.deposit) && Math.abs(days(r.date, t.date)) <= 3 && r.mode !== "UPI");
+  const near = livePj(d).filter((r) => eq(r.amount, t.deposit) && Math.abs(days(r.date, t.date)) <= 3 && r.mode !== "UPI");
   if (near.length) {
     const r = near[0];
     return `PappyJoe has ${fmt(r.amount)} from ${r.patientName} on ${r.date} as ${r.paymentInfo || r.mode}, not UPI (receipt ${r.receiptNo}).`;
   }
-  const far = d.pjReceipts.find((r) => r.mode === "UPI" && eq(r.amount, t.deposit) && Math.abs(days(r.date, t.date)) <= 10 && !matches(d).upiReceiptMatched.has(r.id));
+  const far = livePj(d).find((r) => r.mode === "UPI" && eq(r.amount, t.deposit) && Math.abs(days(r.date, t.date)) <= 10 && !matches(d).upiReceiptMatched.has(r.id));
   if (far) return `A PappyJoe UPI receipt of the same amount is on ${far.date} (${far.patientName}); dates are far apart.`;
   return "No PappyJoe receipt of this amount nearby. Receipt not entered, or entered with a different amount.";
 }

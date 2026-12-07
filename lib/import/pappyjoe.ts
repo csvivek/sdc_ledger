@@ -54,7 +54,7 @@ function isoDate(c: Cell): string {
   return "";
 }
 
-/** "1,200.50" or 1200.5 -> 1200.5; NaN when it is not a number; 0 when empty. */
+/** "1,200.50" or 1200.5 -> 1200.5; NaN when it is not a number or empty. */
 function money(c: Cell): number {
   if (typeof c === "number") return c;
   const s = str(c).replace(/,/g, "");
@@ -82,6 +82,7 @@ export function parsePappyJoe(rows: Cell[][], fileName = "", today = todayIST())
 
   const out: ParsedReceipt[] = [];
   const prefixes = new Map<string, number>();
+  let blankTotals = 0;
   for (let i = h + 1; i < rows.length; i++) {
     const r = rows[i];
     if (r.every((c) => !str(c))) continue;
@@ -105,7 +106,13 @@ export function parsePappyJoe(rows: Cell[][], fileName = "", today = todayIST())
       errors.push(`Row ${i + 1}: Amount Paid is not a number.`);
       continue;
     }
-    const invoiceTotal = col("Invoice Total") >= 0 ? money(r[col("Invoice Total")]) : 0;
+    // Invoice Total is kept for reference only; income is counted from Amount Paid.
+    // PappyJoe leaves it blank on payment lines whose invoice was cancelled or
+    // changed (a -X / +X pair, or lines netting to zero, on the same invoice), so a
+    // blank one is read as 0. Text that is not a number still stops the import.
+    const rawTotal = col("Invoice Total") >= 0 ? str(r[col("Invoice Total")]) : "";
+    if (!rawTotal) blankTotals++;
+    const invoiceTotal = rawTotal ? money(r[col("Invoice Total")]) : 0;
     if (!Number.isFinite(invoiceTotal) || Math.abs(invoiceTotal) >= 1e8) {
       errors.push(`Row ${i + 1}: Invoice Total is not a number.`);
       continue;
@@ -142,6 +149,8 @@ export function parsePappyJoe(rows: Cell[][], fileName = "", today = todayIST())
 
   const other = out.filter((r) => r.mode === "OTHER");
   if (other.length) warnings.push(`${other.length} payment(s) have an unknown payment type (${[...new Set(other.map((o) => o.paymentInfo))].join(", ")}).`);
+  if (blankTotals && col("Invoice Total") >= 0)
+    warnings.push(`${blankTotals} payment line(s) have no Invoice Total in PappyJoe (usually a cancelled or changed invoice); they were read using Amount Paid.`);
   const seen = new Set<string>();
   for (const r of out) {
     if (seen.has(r.receiptNo)) errors.push(`Receipt ${r.receiptNo} appears twice in the file.`);

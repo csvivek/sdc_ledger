@@ -5,6 +5,7 @@ import { requireAdmin } from "@/lib/auth";
 import { randomUUID } from "crypto";
 import { getStore, ImportDeleteError, inMonth } from "@/lib/data/store";
 import { checkUpload, type Existing } from "@/lib/import/check";
+import { findCancelled } from "@/lib/cancelled";
 import type { ImportKind } from "@/lib/import/validate";
 import { classify, findDuplicateRule, normalisePattern } from "@/lib/import/rules";
 import { noteActivity } from "@/lib/note-activity";
@@ -142,13 +143,20 @@ export async function importFiles(_prev: ImportState, formData: FormData): Promi
         const out = await store.importPappyJoe(checked.clinic, checked.receipts, meta);
         existing.pjReceipts.push(...checked.receipts.map((r) => ({ ...r, clinic: checked.clinic })));
         await noteActivity(user, "add", "import_batches", undefined, { after: { fileName: f.name, source: "PAPPYJOE", clinic: checked.clinic, rowsAdded: out.added } });
-        const neg = checked.receipts.filter((r) => r.amount < 0);
+        // Lines the staff cancelled (a wrong entry plus its negative line) are left out of
+        // every total; only a negative line with nothing to cancel needs the doctor's answer.
+        const cancelled = findCancelled(checked.receipts.map((r) => ({ ...r, id: r.receiptNo, clinic: checked.clinic })));
+        const neg = checked.receipts.filter((r) => r.amount < 0 && !cancelled.ids.has(r.receiptNo));
         res.lines.push(
           `PappyJoe, ${CLINIC_LABEL[checked.clinic]}, ${dates[0]} to ${dates[dates.length - 1]}: ${out.added} new payments, ${out.skipped} already imported.`,
           ...checked.lines,
         );
         if (out.cardsAdded) res.lines.push(`${out.cardsAdded} card payment(s) added to Card income as pending.`);
         if (blocked.length) res.lines.push(closedNote(blocked));
+        if (cancelled.groups.length)
+          res.lines.push(
+            `${cancelled.groups.length} entry/entries were saved wrongly and cancelled in PappyJoe (${cancelled.ids.size} lines); they are left out of the totals and listed on Reconcile.`,
+          );
         if (neg.length)
           res.lines.push(`${neg.length} negative amount(s) (${neg.map((r) => inr(r.amount)).join(", ")}) are listed on Reconcile for you to confirm.`);
       }
