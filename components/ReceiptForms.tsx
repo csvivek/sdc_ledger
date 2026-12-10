@@ -34,13 +34,13 @@ export function DeletePhotosForm({ month, scope, count, label }: { month: string
       <input type="hidden" name="month" value={month} />
       <input type="hidden" name="scope" value={scope} />
       <label className="check">
-        <input type="checkbox" name="confirm" checked={sure} onChange={(e) => setSure(e.target.checked)} /> I have opened the PDF, checked the
-        photos are clear, and kept it safe
+        <input type="checkbox" name="confirm" checked={sure} onChange={(e) => setSure(e.target.checked)} /> I have checked the PDF: the layout is
+        good and every photo is clear
       </label>
       <button type="submit" className="danger full" disabled={!sure || pending}>
         {pending ? "Deleting…" : `Delete ${count} photo${count === 1 ? "" : "s"} of ${label}`}
       </button>
-      <p className="muted small-text">This cannot be undone. The PDF stays in the app as the record.</p>
+      <p className="muted small-text">Only the photos are deleted; this cannot be undone. The PDF is never deleted and stays in the app as the record.</p>
       <Feedback s={state} />
     </form>
   );

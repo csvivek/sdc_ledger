@@ -127,7 +127,7 @@ function deleteBlock(month: MonthKey, today: string, photos: number, report: Rec
   if (!report) return "Make the PDF first.";
   if (report.photosDeletedAt) return "The PDF is final. Photos added after it stay in the app.";
   if (stale) return "Expenses or photos changed after the PDF was made. Make the PDF again.";
-  if (!report.downloadedAt) return "Download the PDF and keep it safe first.";
+  if (!report.downloadedAt) return "Download the PDF and check its layout first.";
   return undefined;
 }
 

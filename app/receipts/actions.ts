@@ -130,7 +130,7 @@ export async function deleteReceiptPhotos(_prev: ReportFormState, fd: FormData):
   const month = String(fd.get("month") ?? "");
   const scope = pickScope(String(fd.get("scope") ?? ""));
   if (!isMonthKey(month) || !scope) return { error: "Pick a month and clinic." };
-  if (fd.get("confirm") !== "on") return { error: "Tick the box to say the PDF is saved safely." };
+  if (fd.get("confirm") !== "on") return { error: "Tick the box to confirm the PDF layout is good." };
   try {
     const { expenses, photos } = await monthScope(month, scope);
     const reports = await getReceipts().listReports(month);

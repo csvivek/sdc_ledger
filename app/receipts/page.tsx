@@ -50,8 +50,8 @@ export default async function ReceiptsPage({ searchParams }: { searchParams: Pro
       <h1>Receipt PDFs</h1>
       <p className="muted">
         Each month gets one PDF per clinic, plus one for shared expenses: the list of that month&apos;s expenses, then every bill photo with
-        its expense. The PDF is the permanent record. Photos are deleted only when you press Delete below, after you have downloaded the
-        PDF. Nothing is deleted on its own.
+        its expense. The PDF is the permanent record and is never deleted. Only the photos are deleted, and only when you press Delete below
+        after the month is over and you have checked the PDF layout. Nothing is deleted on its own.
       </p>
       <MonthPicker months={months} active={month} basePath="/receipts" />
       {!over && <p className="notice">{monthLabel(month)} is not over yet. You can make a PDF to look at, but photos can be deleted only after the month ends.</p>}
