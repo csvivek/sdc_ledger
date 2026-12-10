@@ -6,3 +6,7 @@ next-env.d.ts
 # Prototype runtime data (created from seed on first run)
 /data/
 !.env.example
+
+# Playwright
+/test-results/
+/playwright-report/
