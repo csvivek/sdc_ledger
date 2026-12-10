@@ -12,3 +12,11 @@ export class ImportDeleteError extends Error {
 
 /** True when a YYYY-MM-DD date falls in the YYYY-MM month. */
 export const inMonth = (date: string, month: MonthKey) => date.slice(0, 7) === month;
+
+/** Editing an expense's details was refused. */
+export class ExpenseEditError extends Error {
+  constructor(public code: "NOT_ALLOWED" | "NEEDS_INVOICE" | "NEEDS_SQL") {
+    super(code);
+    this.name = "ExpenseEditError";
+  }
+}

@@ -43,6 +43,14 @@ import { isSupabaseConfigured } from "../supabase/config";
 import { SupabaseLedgerStore } from "./supabase-store";
 
 /** The lists the expense form needs: a much smaller read than read(). */
+/** The parts of an expense the admin can correct after it was saved. */
+export interface ExpenseDetails {
+  date: string;
+  amount: number;
+  invoiceNo?: string;
+  note: string;
+}
+
 export type FormOptions = Pick<LedgerData, "categories" | "categoryPayeeKind" | "invoiceCategories" | "payees">;
 
 export interface LedgerStore {
@@ -60,6 +68,14 @@ export interface LedgerStore {
   addExpense(e: Omit<Expense, "id" | "enteredAt">): Promise<Expense>;
   /** Admin only. Changes an expense's category and records the change (nothing when it is the same). Returns the old category, or undefined if not found. */
   setExpenseCategory(id: string, category: string, changedBy: string): Promise<string | undefined>;
+  /** One entry, if the logged-in person may see it. */
+  getExpense(id: string): Promise<Expense | undefined>;
+  /**
+   * Corrects an entry's date, amount, invoice number or note (e.g. to match its bill).
+   * Admin, or the person who entered it (the app checks; on Supabase the database checks too).
+   * Returns the entry before the change, or undefined if not found.
+   */
+  updateExpenseDetails(id: string, patch: ExpenseDetails): Promise<Expense | undefined>;
   /** Admin only. Records a change made elsewhere (bank payments). */
   logCategoryChange(c: Omit<CategoryChange, "id" | "changedAt">): Promise<void>;
   /** Admin only. Changes for these items, newest first. */
@@ -462,6 +478,24 @@ class JsonFileStore implements LedgerStore {
       Object.assign(t, patch);
       await this.save(d);
     }
+  }
+
+  async getExpense(id: string) {
+    return (await this.load()).expenses.find((x) => x.id === id);
+  }
+
+  async updateExpenseDetails(id: string, patch: ExpenseDetails) {
+    const d = await this.load();
+    const e = d.expenses.find((x) => x.id === id);
+    if (!e) return undefined;
+    const before = { ...e };
+    e.date = patch.date;
+    e.amount = patch.amount;
+    e.note = patch.note;
+    if (patch.invoiceNo) e.invoiceNo = patch.invoiceNo;
+    else delete e.invoiceNo;
+    await this.save(d);
+    return before;
   }
 
   async setExpenseCategory(id: string, category: string, changedBy: string) {

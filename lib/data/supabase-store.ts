@@ -32,8 +32,8 @@ import type {
   ReconReason,
   User,
 } from "../types";
-import type { FormOptions, ImportMeta, ImportResult, LedgerStore, MonthDeleteResult } from "./store";
-import { ImportDeleteError } from "./store-errors";
+import type { ExpenseDetails, FormOptions, ImportMeta, ImportResult, LedgerStore, MonthDeleteResult } from "./store";
+import { ExpenseEditError, ImportDeleteError } from "./store-errors";
 
 /** The bucket that keeps the original uploaded files (private, admin only). */
 const FILES_BUCKET = "import-files";
@@ -636,6 +636,33 @@ export class SupabaseLedgerStore implements LedgerStore {
       importedAt: r.imported_at,
       filePath: r.file_path ?? undefined,
     }));
+  }
+
+  async getExpense(id: string) {
+    const sb = await this.client();
+    const { data, error } = await sb.from("expenses").select("*").eq("id", id).maybeSingle();
+    if (error) throw new Error(error.message);
+    return data ? toExpense(data) : undefined;
+  }
+
+  async updateExpenseDetails(id: string, patch: ExpenseDetails) {
+    const sb = await this.client();
+    // The database function checks it is the admin or the person who entered it.
+    const { data, error } = await sb.rpc("edit_expense_details", {
+      p_id: id,
+      p_date: patch.date,
+      p_amount: patch.amount,
+      p_invoice_no: patch.invoiceNo ?? null,
+      p_note: patch.note,
+    });
+    if (error) {
+      if (missingFunction(error)) throw new ExpenseEditError("NEEDS_SQL");
+      if (/NOT_FOUND/.test(error.message)) return undefined;
+      if (/NOT_ALLOWED/.test(error.message)) throw new ExpenseEditError("NOT_ALLOWED");
+      if (/needs the invoice number/.test(error.message)) throw new ExpenseEditError("NEEDS_INVOICE");
+      throw new Error(error.message);
+    }
+    return toExpense(data as Row);
   }
 
   async setExpenseCategory(id: string, category: string, changedBy: string) {
