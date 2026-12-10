@@ -9,8 +9,10 @@ import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { createClient } from "@/lib/supabase/server";
 import { noteActivity } from "@/lib/note-activity";
 import { closedError } from "@/lib/closed-months";
+import { monthLabel, todayInIndia } from "@/lib/calc";
 import { closedMessage, closedMonthFromError } from "@/lib/month-close";
 import { readPhotos, savePhotos } from "@/lib/receipt-upload";
+import { ExpenseEditError } from "@/lib/data/store-errors";
 import { PAID_BY_VALUES, PAYEE_KINDS, type ClinicId, type ClinicOrShared, type InPappyJoe, type PaidBy, type PayeeKind } from "@/lib/types";
 
 export type LoginState = { error?: string };
@@ -289,4 +291,57 @@ export async function changeExpenseCategory(_prev: ExpenseCategoryState, formDat
     console.error("changeExpenseCategory failed", id, err);
     return { error: "Could not save. Check your connection and press Save again." };
   }
+}
+
+export type ExpenseEditState = { ok?: string; error?: string };
+
+/**
+ * Corrects an entry's date, amount, invoice number or note, for example to
+ * match the date printed on its bill photo (typed in by hand; the app does not
+ * read the photo). Only the admin and the person who entered it (Vivek,
+ * 2026-12-10). Neither the old nor the new month may be closed.
+ */
+export async function editExpenseDetails(_prev: ExpenseEditState, formData: FormData): Promise<ExpenseEditState> {
+  const user = await requireUser();
+  const id = String(formData.get("id") ?? "");
+  const date = String(formData.get("date") ?? "");
+  const amount = Number(formData.get("amount"));
+  const invoiceNo = String(formData.get("invoiceNo") ?? "").trim();
+  const note = String(formData.get("note") ?? "").trim();
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(Date.parse(`${date}T00:00:00Z`))) return { error: "Pick a date." };
+  if (date > todayInIndia()) return { error: "The date cannot be in the future." };
+  if (!(amount > 0)) return { error: "Enter an amount above zero." };
+  if (invoiceNo.length > 60) return { error: "That invoice number is too long." };
+  if (note.length > 500) return { error: "That note is too long." };
+  let oldDate = "";
+  try {
+    const store = getStore();
+    const exp = await store.getExpense(id);
+    if (!exp) return { error: "This expense was not found. Reload the page and try again." };
+    if (user.role !== "admin" && exp.enteredBy !== user.id) return { error: "Only the admin or the person who entered this expense can edit it." };
+    const { invoiceCategories } = await store.formOptions();
+    if (invoiceCategories.includes(exp.category) && !invoiceNo) return { error: "This category needs the invoice number." };
+    const closed = (await closedError(exp.date)) ?? (await closedError(date));
+    if (closed) return { error: closed };
+    const before = await store.updateExpenseDetails(id, { date, amount, invoiceNo: invoiceNo || undefined, note });
+    if (!before) return { error: "This expense was not found. Reload the page and try again." };
+    oldDate = before.date;
+    await noteActivity(user, "change", "expenses", id, {
+      before: { date: before.date, amount: before.amount, invoice_no: before.invoiceNo, note: before.note },
+      after: { date, amount, invoice_no: invoiceNo || undefined, note },
+    });
+  } catch (err) {
+    const m = closedMonthFromError(err);
+    if (m) return { error: closedMessage(m) };
+    if (err instanceof ExpenseEditError) {
+      if (err.code === "NOT_ALLOWED") return { error: "Only the admin or the person who entered this expense can edit it." };
+      if (err.code === "NEEDS_INVOICE") return { error: "This category needs the invoice number." };
+      return { error: "Editing is not switched on yet: its SQL has not been run." };
+    }
+    console.error("editExpenseDetails failed", id, err);
+    return { error: "Could not save. Check your connection and press Save again." };
+  }
+  revalidatePath("/", "layout");
+  const moved = date.slice(0, 7) !== oldDate.slice(0, 7);
+  return { ok: moved ? `Saved. It now counts in ${monthLabel(date.slice(0, 7))}.` : "Saved." };
 }

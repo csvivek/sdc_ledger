@@ -829,3 +829,5 @@ table.num th, table.num td { padding-left: 8px; padding-right: 8px; }
   table.stack td.bill-td .row-photos-edit .photo-picker legend { text-align: left; }
   .row-photos-edit button[type="submit"].small { width: 100%; min-height: var(--tap); }
 }
+.change-cat.edit-expense form { flex-direction: column; gap: 4px; min-width: 220px; text-align: left; }
+.change-cat.edit-expense button { align-self: flex-start; margin-top: 6px; }

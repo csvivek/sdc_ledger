@@ -15,6 +15,7 @@ import { CLINIC_LABEL, IN_PAPPYJOE_LABEL, PAID_BY_LABEL } from "@/lib/types";
 import { EntriesMonthNav } from "@/components/EntriesMonthNav";
 import { ExpenseCategoryForm } from "@/components/ExpenseCategoryForm";
 import { ExpenseForm } from "@/components/ExpenseForm";
+import { ExpenseEditForm } from "@/components/ExpenseEditForm";
 import { RecurringMonth } from "@/components/RecurringMonth";
 import { getExtras } from "@/lib/data/extras";
 import { closedMonths } from "@/lib/closed-months";
@@ -157,7 +158,16 @@ export default async function ExpensesPage({ searchParams }: { searchParams: Pro
             )}
             {shown.map((e) => (
               <tr key={e.id}>
-                <td data-label="Date">{e.date}</td>
+                <td data-label="Date" className={isAdmin || e.enteredBy === user.id ? "cat-td" : undefined}>
+                  <span>{e.date}</span>
+                  {(isAdmin || e.enteredBy === user.id) && (
+                    <ExpenseEditForm
+                      expense={e}
+                      today={todayInIndia()}
+                      hasPhoto={(bills.byExpense.get(e.id) ?? []).some((p) => !p.removedAt)}
+                    />
+                  )}
+                </td>
                 <td data-label="Amount" className="num strong">{inr(e.amount)}</td>
                 <td data-label="Category" className="wrap cat-td">
                   <span>{e.category}</span>
