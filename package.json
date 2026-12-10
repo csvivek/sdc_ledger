@@ -13,6 +13,7 @@
     "@supabase/ssr": "0.12.7",
     "@supabase/supabase-js": "2.119.2",
     "next": "15.5.29",
+    "pdf-lib": "1.17.1",
     "react": "19.1.10",
     "react-dom": "19.1.10",
     "xlsx": "^0.18.5"

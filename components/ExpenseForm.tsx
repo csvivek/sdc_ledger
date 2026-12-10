@@ -2,6 +2,7 @@
 
 import { startTransition, useActionState, useEffect, useRef, useState } from "react";
 import { addExpense, type ExpenseFormState } from "@/app/actions";
+import { appendPhotos, PhotoPicker, type PickedPhoto } from "./PhotoPicker";
 import { PAYEE_KIND_LABEL, type ClinicId, type Payee, type PayeeKind } from "@/lib/types";
 
 const NEW_PAYEE = "__new__";
@@ -113,6 +114,7 @@ export function ExpenseForm({
   payees,
   defaultClinic,
   today,
+  photosOn = false,
 }: {
   categories: string[];
   categoryPayeeKind: Record<string, PayeeKind>;
@@ -120,6 +122,8 @@ export function ExpenseForm({
   payees: Payee[];
   defaultClinic?: ClinicId;
   today: string;
+  /** Show the bill photo buttons (only once the receipt photos SQL has been run). */
+  photosOn?: boolean;
 }) {
   const [state, action, pending] = useActionState<ExpenseFormState, FormData>(saveExpense, {});
   const [amount, setAmount] = useState("");
@@ -137,6 +141,7 @@ export function ExpenseForm({
   const [otherDate, setOtherDate] = useState(today);
   const [showNote, setShowNote] = useState(false);
   const [note, setNote] = useState("");
+  const [photos, setPhotos] = useState<PickedPhoto[]>([]);
   const amountRef = useRef<HTMLInputElement>(null);
   const lastState = useRef(state);
 
@@ -165,6 +170,8 @@ export function ExpenseForm({
     setNote("");
     setShowNote(false);
     setInPappyJoe("NA");
+    photos.forEach((p) => URL.revokeObjectURL(p.url));
+    setPhotos([]);
     amountRef.current?.focus();
   }, [state]);
 
@@ -178,6 +185,7 @@ export function ExpenseForm({
     remember(REMEMBER.clinic, clinic);
     remember(REMEMBER.paidBy, paidBy);
     const fd = new FormData(e.currentTarget);
+    appendPhotos(fd, photos);
     startTransition(() => action(fd));
   }
 
@@ -386,12 +394,15 @@ export function ExpenseForm({
         </button>
       )}
 
+      {photosOn && <PhotoPicker photos={photos} onChange={setPhotos} />}
+
       <div className="save-bar">
         <button type="submit" className="full" disabled={pending}>
           {pending ? "Saving…" : amount ? `Save ₹${Number(amount).toLocaleString("en-IN")}` : "Save expense"}
         </button>
         <div aria-live="polite">
           {state.ok && <p className="ok">✓ {state.ok}</p>}
+          {state.warn && <p className="err">{state.warn}</p>}
           {state.error && <p className="err">{state.error}</p>}
         </div>
       </div>

@@ -22,6 +22,9 @@ import { matches } from "@/lib/recon";
 import { monthItems, toAddAll } from "@/lib/recurring";
 import { monthRange } from "@/lib/expense-view";
 import { staffPettyMonth } from "@/lib/staff-petty";
+import { getReceipts } from "@/lib/data/receipts";
+import { photosByExpense, type PhotoInfo } from "@/lib/receipts";
+import { RowPhotos } from "@/components/RowPhotos";
 
 export const dynamic = "force-dynamic";
 
@@ -59,6 +62,8 @@ export default async function ExpensesPage({ searchParams }: { searchParams: Pro
   const lastChange = new Map<string, (typeof changes)[number]>();
   for (const c of changes) if (!lastChange.has(c.targetId)) lastChange.set(c.targetId, c);
 
+  const bills = await billPhotos(shown.map((e) => e.id));
+
   const thisMonth = todayInIndia().slice(0, 7);
   const recurring = isAdmin ? await recurringBox(thisMonth) : undefined;
   const petty = isAdmin ? undefined : await myPetty(user.id, thisMonth);
@@ -85,6 +90,7 @@ export default async function ExpensesPage({ searchParams }: { searchParams: Pro
           payees={d.payees}
           defaultClinic={user.clinic}
           today={today}
+          photosOn={bills.on}
         />
       </div>
 
@@ -137,13 +143,14 @@ export default async function ExpensesPage({ searchParams }: { searchParams: Pro
               <th>Clinic</th>
               <th>Paid by</th>
               <th>Note</th>
+              {bills.on && <th>Bill</th>}
               {isAdmin && <th>Entered by</th>}
             </tr>
           </thead>
           <tbody>
             {shown.length === 0 && (
               <tr>
-                <td colSpan={10} className="muted">
+                <td colSpan={11} className="muted">
                   {view === "latest" ? "Nothing entered yet." : clinic === "ALL" ? `Nothing entered for ${monthLabel(view)}.` : `Nothing for ${CLINIC_LABEL[clinic]} in ${monthLabel(view)}.`}
                 </td>
               </tr>
@@ -171,6 +178,16 @@ export default async function ExpensesPage({ searchParams }: { searchParams: Pro
                   {e.paidBy === "PETTY_CASH" && e.clinic === "SHARED" && e.pettyCashClinic ? ` (${CLINIC_LABEL[e.pettyCashClinic].slice(0, 5)})` : ""}
                 </td>
                 <td data-label="Note" className="wrap">{e.note}</td>
+                {bills.on && (
+                  <td data-label="Bill" className="bill-td">
+                    <RowPhotos
+                      expenseId={e.id}
+                      photos={(bills.byExpense.get(e.id) ?? []).filter((p) => !p.removedAt).map((p) => ({ id: p.id, url: bills.urls[p.id] }))}
+                      inPdf={(bills.byExpense.get(e.id) ?? []).filter((p) => p.removedAt).length}
+                      canEdit={isAdmin || e.enteredBy === user.id}
+                    />
+                  </td>
+                )}
                 {isAdmin && <td data-label="Entered by">{names[e.enteredBy] ?? e.enteredBy}</td>}
               </tr>
             ))}
@@ -179,6 +196,18 @@ export default async function ExpensesPage({ searchParams }: { searchParams: Pro
       </div>
     </>
   );
+}
+
+/** Bill photos of the listed entries, with short-lived links. Off (no column, no buttons) until the receipt photos SQL is run. */
+async function billPhotos(ids: string[]): Promise<{ on: boolean; byExpense: Map<string, PhotoInfo[]>; urls: Record<string, string> }> {
+  try {
+    const r = await getReceipts().photosFor(ids);
+    if (!r.ready) return { on: false, byExpense: new Map(), urls: {} };
+    return { on: true, byExpense: photosByExpense(r.value), urls: await getReceipts().photoUrls(r.value) };
+  } catch (err) {
+    console.error("bill photos failed", err);
+    return { on: false, byExpense: new Map(), urls: {} };
+  }
 }
 
 /** Admin: this month's recurring expenses, folded open while some are still to add. */

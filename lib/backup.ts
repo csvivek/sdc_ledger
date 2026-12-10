@@ -53,6 +53,8 @@ export const BACKUP_TABLES: BackupTable[] = [
   { name: "month_closes", order: "month", optional: true, about: "Closed months" },
   { name: "month_close_events", order: "id", optional: true, about: "Month close and reopen history" },
   { name: "recurring_templates", order: "id", optional: true, about: "Recurring monthly expenses" },
+  { name: "expense_photos", order: "id", optional: true, about: "Bill photos on expenses (the list; the photos themselves are in storage)" },
+  { name: "receipt_reports", order: "id", optional: true, about: "Month-end receipt PDFs (the list; the PDFs are in storage)" },
   { name: "backup_log", order: "id", optional: true, about: "When backups were downloaded" },
 ];
 

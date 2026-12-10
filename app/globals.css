@@ -800,3 +800,32 @@ tr.st-total-row td { font-weight: 700; border-top: 2px solid var(--line-strong);
 @media print { .st-body { background: none; } .tip-box { display: none !important; } }
 table.num { font-size: 13px; }
 table.num th, table.num td { padding-left: 8px; padding-right: 8px; }
+
+/* ---------- Bill photos and receipt PDFs ---------- */
+.photo-picker .photo-buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.photo-picker .photo-buttons button { min-height: var(--tap); }
+.photo-strip { display: flex; flex-wrap: wrap; gap: 10px; margin: 4px 0 10px; }
+.photo-thumb { position: relative; display: block; width: 84px; height: 84px; border-radius: var(--radius-sm); overflow: hidden; border: 1px solid var(--line-strong); background: var(--bg); }
+.photo-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.photo-thumb .photo-x { position: absolute; top: 4px; right: 4px; min-height: 0; width: 30px; height: 30px; padding: 0; border-radius: 999px; background: rgba(0, 0, 0, 0.6); border: none; color: #fff; font-size: 18px; line-height: 1; }
+.photo-thumb .photo-size { position: absolute; left: 0; right: 0; bottom: 0; background: rgba(0, 0, 0, 0.5); color: #fff; font-size: 11px; text-align: center; padding: 1px 0; }
+.photo-thumb.missing { display: flex; align-items: center; justify-content: center; color: var(--muted); }
+.photo-strip.small { margin: 0 0 4px; gap: 6px; }
+.photo-strip.small .photo-thumb { width: 52px; height: 52px; }
+.row-photos { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
+.row-photos-edit { width: 100%; min-width: 240px; padding: 8px 0 0; }
+.row-photos-edit .photo-remove { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+.receipt-cards { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); margin: 12px 0; }
+.receipt-card h2 { margin-top: 0; font-size: 18px; }
+.receipt-card form, .receipt-card .receipt-pdf { margin-top: 12px; }
+.receipt-facts { display: grid; gap: 4px; }
+.receipt-pdf { display: grid; gap: 6px; padding-top: 10px; border-top: 1px solid var(--line); }
+.delete-photos { padding-top: 10px; border-top: 1px solid var(--line); }
+.delete-photos .check { display: flex; gap: 8px; align-items: flex-start; margin-bottom: 8px; }
+@media (max-width: 720px) {
+  table.stack td.bill-td { flex-wrap: wrap; }
+  table.stack td.bill-td .row-photos { align-items: flex-end; flex: 1; }
+  table.stack td.bill-td .row-photos-edit { text-align: left; }
+  table.stack td.bill-td .row-photos-edit .photo-picker legend { text-align: left; }
+  .row-photos-edit button[type="submit"].small { width: 100%; min-height: var(--tap); }
+}

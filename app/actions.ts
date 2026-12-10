@@ -10,6 +10,7 @@ import { createClient } from "@/lib/supabase/server";
 import { noteActivity } from "@/lib/note-activity";
 import { closedError } from "@/lib/closed-months";
 import { closedMessage, closedMonthFromError } from "@/lib/month-close";
+import { readPhotos, savePhotos } from "@/lib/receipt-upload";
 import { PAID_BY_VALUES, PAYEE_KINDS, type ClinicId, type ClinicOrShared, type InPappyJoe, type PaidBy, type PayeeKind } from "@/lib/types";
 
 export type LoginState = { error?: string };
@@ -43,7 +44,7 @@ export async function logout() {
   redirect("/login");
 }
 
-export type ExpenseFormState = { ok?: string; error?: string };
+export type ExpenseFormState = { ok?: string; error?: string; /** Saved, but a bill photo was not kept. */ warn?: string };
 
 export async function addExpense(_prev: ExpenseFormState, formData: FormData): Promise<ExpenseFormState> {
   const user = await requireUser();
@@ -74,6 +75,9 @@ export async function addExpense(_prev: ExpenseFormState, formData: FormData): P
   if (!["YES", "NO", "NA"].includes(inPappyJoe)) return { error: "Say whether this is already entered in PappyJoe." };
   const closed = await closedError(date);
   if (closed) return { error: closed };
+  // Bill photos are optional; a bad one stops the save so it can be taken again.
+  const photos = await readPhotos(formData);
+  if (photos.error) return { error: photos.error };
 
   // Salary, Lab and Consultant ask who was paid. The kind comes from the
   // category, never from the browser.
@@ -102,6 +106,7 @@ export async function addExpense(_prev: ExpenseFormState, formData: FormData): P
   }
 
   let payeeName = "";
+  let photoNote: { added: number; problem?: string } = { added: 0 };
   try {
     if (kind && !payeeId) {
       const p = await getStore().addPayee(kind, newPayeeName, user.id);
@@ -124,6 +129,8 @@ export async function addExpense(_prev: ExpenseFormState, formData: FormData): P
       enteredBy: user.id,
     });
     await noteActivity(user, "add", "expenses", saved.id, { after: saved });
+    // The expense is saved even if a photo is not; the list below lets them add it again.
+    photoNote = await savePhotos(user, saved.id, photos.photos);
   } catch (err) {
     const m = closedMonthFromError(err);
     if (m) return { error: closedMessage(m) };
@@ -131,7 +138,11 @@ export async function addExpense(_prev: ExpenseFormState, formData: FormData): P
     return { error: "Could not save. Please try again." };
   }
   revalidatePath("/", "layout");
-  return { ok: `Saved ₹${amount.toLocaleString("en-IN")} for ${category}${payeeName ? ` (${payeeName})` : ""}.` };
+  const withPhotos = photoNote.added ? ` with ${photoNote.added} bill photo${photoNote.added === 1 ? "" : "s"}` : "";
+  return {
+    ok: `Saved ₹${amount.toLocaleString("en-IN")} for ${category}${payeeName ? ` (${payeeName})` : ""}${withPhotos}.`,
+    warn: photoNote.problem,
+  };
 }
 
 export async function addPayeeAdmin(formData: FormData) {
