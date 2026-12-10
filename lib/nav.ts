@@ -32,10 +32,11 @@ export const AREAS: Area[] = [
     label: "Reports",
     short: "Reports",
     href: "/reports",
-    paths: ["/reports", "/export"],
+    paths: ["/reports", "/export", "/receipts"],
     subs: [
       ["/reports", "Reports"],
       ["/reports/statement", "Statement"],
+      ["/receipts", "Receipt PDFs"],
       ["/export", "Accountant export"],
     ],
   },

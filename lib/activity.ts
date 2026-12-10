@@ -56,6 +56,8 @@ export const ENTITY_LABEL: Record<string, string> = {
   category_changes: "Category change",
   month_closes: "Month close",
   recurring_templates: "Recurring expense",
+  expense_photos: "Bill photo",
+  receipt_reports: "Receipts PDF",
 };
 
 export const ACTION_LABEL: Record<ActivityAction, string> = { add: "Added", change: "Changed", delete: "Deleted" };
@@ -117,6 +119,8 @@ function identify(entity: string, r: Record<string, unknown> | undefined): strin
       return [pick("label", "name"), pick("amount") !== undefined ? money(pick("amount")) : ""].filter(Boolean).join(" · ");
     case "card_payments":
       return [pick("patient_ref", "patientRef"), pick("amount") !== undefined ? money(pick("amount")) : ""].filter(Boolean).join(" · ");
+    case "receipt_reports":
+      return [pick("scope"), pick("month")].filter(Boolean).join(" · ");
     default:
       return String(pick("name", "label", "month", "pattern", "file_name", "item_key") ?? "");
   }
